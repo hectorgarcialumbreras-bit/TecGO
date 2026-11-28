@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TecGo</title>
+<style>
+/* ===== Variables de color e identidad visual ===== */
+:root{--or:#FF8C00;--navy:#0B2447;--card:#14325F;--line:#24437a;--tx:#F4F7FC;--mut:#A9B8D3;--ok:#1fa85a;--bad:#e5484d}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--navy);color:var(--tx);min-height:100vh}
+/* ===== Pantallas: solo una visible a la vez ===== */
+.screen{display:none;max-width:560px;margin:0 auto;padding:16px 16px 90px}
+.screen.active{display:block}
+h1,h2,h3{margin-bottom:10px}
+.center{text-align:center}
+/* ===== Componentes ===== */
+.btn{display:block;width:100%;padding:15px;border:0;border-radius:30px;background:var(--or);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer;margin:8px 0}
+.btn.sec{background:transparent;border:2px solid var(--or);color:var(--or)}
+.back{background:none;border:0;color:var(--or);font-size:1rem;font-weight:700;cursor:pointer;padding:8px 0}
+.box{background:var(--card);border-radius:18px;padding:16px;margin:12px 0}
+input,select,textarea{width:100%;padding:13px;margin:5px 0 10px;border-radius:12px;border:1px solid var(--line);background:#0e2a52;color:var(--tx);font-size:1rem}
+label{font-size:.9rem;color:var(--mut)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tag{padding:3px 10px;border-radius:20px;font-size:.8rem;font-weight:700;color:#fff}
+.tag.open{background:var(--ok)}.tag.closed{background:var(--bad)}
+.item{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:12px;margin:8px 0;cursor:pointer}
+.emoji{font-size:2rem;width:56px;height:56px;border-radius:14px;background:var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.price{color:var(--or);font-weight:700}
+.mut{color:var(--mut);font-size:.9rem}
+.qty button{width:32px;height:32px;border-radius:50%;border:0;background:var(--or);color:#fff;font-size:1.1rem;cursor:pointer}
+.qty span{display:inline-block;min-width:26px;text-align:center}
+.ok{background:var(--ok);padding:16px;border-radius:14px;text-align:center;font-weight:700;font-size:1.1rem;margin-top:14px}
+.err{color:#ff8f93;font-size:.9rem;min-height:1.2em}
+.logo{width:180px;max-width:60%;border-radius:24px;display:block;margin:20px auto}
+.cartbar{position:fixed;bottom:0;left:0;right:0;padding:10px 16px;background:var(--navy);border-top:1px solid var(--line);display:none}
+.cartbar .btn{max-width:528px;margin:0 auto}
+.exito{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
+.exito .btn{background:#fff;color:var(--ok);max-width:360px}
+@media(min-width:700px){.screen{padding-top:30px}}
+</style>
+</head>
+<body>
+
+<!-- ===== 1. BIENVENIDA ===== -->
+<section id="s-bienvenida" class="screen active center">
+  <img class="logo" src="logo.png" alt="TecGo" onerror="this.style.display='none'">
+  <h1>Bienvenido a TecGO esperamos que disfrutes tu experiencia</h1>
+  <button class="btn" onclick="go('s-inicio')">Empezar</button>
+</section>
+
+<!-- ===== 2. INICIO ===== -->
+<section id="s-inicio" class="screen">
+  <button class="back" onclick="back()">← Regresar</button>
+  <img class="logo" style="width:110px" src="logo.png" alt="TecGo" onerror="this.style.display='none'">
+  <div class="box">
+    <button class="btn" onclick="go('s-login')">Iniciar sesión</button>
+    <button class="btn sec" onclick="quick()">Pedido rápido</button>
+  </div>
+  <p class="center mut">¿Tienes un negocio en el campus? 🍔 ¡Ofrece tus productos como restaurante en TecGo y llega a más estudiantes!</p>
+</section>
+
+<!-- ===== Formulario de cuenta ===== -->
+<section id="s-login" class="screen">
+  <button class="back" onclick="back()">← Regresar</button>
+  <h2>Iniciar sesión</h2>
+  <div class="box">
+    <label>Nombre</label><input id="l-nombre" autocomplete="name">
+    <label>Correo</label><input id="l-correo" type="email">
+    <label>Contraseña</label><input id="l-pass" type="password">
+    <label>Tipo de cuenta</label>
+    <select id="l-tipo"><option>Cliente</option><option>Comerciante</option></select>
+    <label>Lugares de entrega recurrentes (separados por coma)</label>
+    <input id="l-lugares" placeholder="Edificio T, Biblioteca">
+    <details><summary class="mut">Método de pago: tarjeta (opcional)</summary>
+      <label>Titular</label><input id="l-tit">
+      <label>Número de tarjeta</label><input id="l-num" inputmode="numeric" maxlength="19">
+      <label>Vencimiento (MM/AA)</label><input id="l-ven" maxlength="5">
+      <label>CVV</label><input id="l-cvv" inputmode="numeric" maxlength="4" type="password">
+      <p class="mut">Solo se guardan los últimos 4 dígitos y el titular.</p>
+    </details>
+    <p class="err" id="l-err"></p>
+    <button class="btn" onclick="login()">Entrar</button>
+  </div>
+</section>
+
+<!-- ===== 3. DASHBOARD ===== -->
+<section id="s-dash" class="screen">
+  <button class="back" onclick="back()">← Regresar</button>
+  <h2 id="saludo">Restaurantes</h2>
+  <input id="buscar" placeholder="🔍 Buscar restaurante..." oninput="drawDash()">
+  <div id="lista-rest"></div>
+</section>
+
+<!-- ===== 4. RESTAURANTE ===== -->
+<section id="s-rest" class="screen">
+  <button class="back" onclick="back()">← Regresar</button>
+  <div id="rest-head"></div>
+  <div id="rest-menu"></div>
+</section>
+
+<!-- Detalle de producto -->
+<section id="s-prod" class="screen">
+  <button class="back" onclick="back()">← Regresar</button>
+  <div id="prod-det"></div>
+</section>
+
+<!-- ===== 5. CARRITO ===== -->
+<section id="s-cart" class="screen">
+  <button class="back" onclick="back()">← Regresar</button>
+  <h2>Tu carrito</h2>
+  <div id="cart-list"></div>
+</section>
+
+<!-- ===== 6. ENTREGA ===== -->
+<section id="s-ent" class="screen">
+  <button class="back" onclick="back()">← Regresar</button>
+  <h2>Datos de entrega</h2>
+  <div class="box">
+    <label>Lugar de entrega</label>
+    <select id="e-dir"></select>
+    <label>Salón u oficina</label><input id="e-salon" placeholder="Ej. Salón 204">
+    <label>Horario de entrega</label><input id="e-hora" type="time">
+    <p class="err" id="e-err"></p>
+    <button class="btn" onclick="toPay()">Continuar al pago</button>
+  </div>
+</section>
+
+<!-- ===== 7. PAGO ===== -->
+<section id="s-pago" class="screen">
+  <button class="back" onclick="back()">← Regresar</button>
+  <h2>Pago</h2>
+  <div class="box">
+    <label>Método de pago</label>
+    <select id="p-met" onchange="payMode()"><option value="tarjeta">Tarjeta</option><option value="efectivo">Efectivo</option></select>
+    <div id="p-card">
+      <label>Nombre del titular</label><input id="p-tit">
+      <label>Número de tarjeta</label><input id="p-num" inputmode="numeric" maxlength="19">
+      <label>Vencimiento (MM/AA)</label><input id="p-ven" maxlength="5">
+      <label>CVV</label><input id="p-cvv" inputmode="numeric" maxlength="4" type="password">
+    </div>
+    <p class="err" id="p-err"></p>
+    <p class="row"><b>Total a pagar</b><span class="price" id="p-total"></span></p>
+    <button class="btn" onclick="pedir()">Pedir</button>
+    <div id="p-ok"></div>
+  </div>
+</section>
+
+<!-- ===== PEDIDO REALIZADO: toda la pantalla en verde ===== -->
+<section id="s-exito" class="screen center">
+  <div class="exito">
+    <div style="font-size:4rem">✅</div>
+    <h1>Pedido realizado</h1>
+    <p id="ex-det"></p>
+    <button class="btn" onclick="hist=['s-bienvenida','s-inicio'];go('s-dash')">Volver al inicio</button>
+  </div>
+</section>
+
+<!-- Barra fija del carrito -->
+<div class="cartbar" id="cartbar"><button class="btn" onclick="go('s-cart')" id="cartbtn"></button></div>
+
+<script>
+/* ===== DATOS DE EJEMPLO: restaurantes, horarios (horas 0-24) y menús ===== */
+const REST=[
+ {id:'jarden',n:'Café Jarden',d:'Cafetería oficial',e:'☕',h:[7,20],menu:{
+  Comida:[{n:'Hamburguesa clásica',e:'🍔',p:55,d:'Carne de res, queso, lechuga, jitomate y aderezo.'},{n:'Sándwich de jamón',e:'🥪',p:40,d:'Pan integral, jamón, queso y verduras.'},{n:'Chilaquiles',e:'🍳',p:50,d:'Salsa verde o roja, crema, queso y pollo.'}],
+  Bebidas:[{n:'Café americano',e:'☕',p:25,d:'Café recién hecho, 12 oz.'},{n:'Bebida Coca-Cola 600 ml',e:'🥤',p:22,c:1},{n:'Agua natural 600 ml',e:'💧',p:15,c:1}],
+  Postres:[{n:'Pastel de chocolate',e:'🍰',p:35,d:'Rebanada con cobertura de chocolate.'},{n:'Galleta de avena',e:'🍪',p:15,d:'Galleta artesanal con pasas.'}]}},
+ {id:'tecopias',n:'Cafetería Tecopias',d:'Snacks y copias',e:'🖨️',h:[8,18],menu:{
+  Comida:[{n:'Torta de milanesa',e:'🥖',p:50,d:'Milanesa, aguacate, frijoles y queso.'},{n:'Hot dog',e:'🌭',p:30,d:'Salchicha, tocino, cebolla y aderezos.'},{n:'Papas a la francesa',e:'🍟',p:30,d:'Porción grande con salsa.'}],
+  Bebidas:[{n:'Bebida Pepsi 600 ml',e:'🥤',p:20,c:1},{n:'Jugo del Valle 413 ml',e:'🧃',p:18,c:1}],
+  Postres:[{n:'Gelatina de leche',e:'🍮',p:15,d:'Gelatina cremosa con caramelo.'}]}},
+ {id:'chachitos',n:'Chachitos',d:'Antojitos mexicanos',e:'🌮',h:[12,16],menu:{
+  Comida:[{n:'Tacos de pastor (3)',e:'🌮',p:45,d:'Tres tacos con piña, cebolla y cilantro.'},{n:'Quesadilla',e:'🧀',p:35,d:'Tortilla de harina con queso y champiñones.'},{n:'Burrito de asada',e:'🌯',p:60,d:'Asada, frijoles, queso y pico de gallo.'}],
+  Bebidas:[{n:'Agua de horchata 500 ml',e:'🥛',p:20,d:'Agua fresca casera.'},{n:'Bebida Coca-Cola 600 ml',e:'🥤',p:22,c:1}],
+  Postres:[{n:'Churros (4)',e:'🥨',p:30,d:'Con azúcar y canela, acompañados de cajeta.'}]}}
+];
+const DIRS=['Vinculación y centro de idiomas','Laboratorio de química','Laboratorio de industrial','NITE','Edificio T','Edificio Q','Edificio O','Edificio I','Biblioteca','Centro de Cómputo','Edificio N','Edificio M','Edificio Y','Edificio R','Edificio H','Edificio K'];
+const ENVIO=10;
+
+/* ===== ESTADO ===== */
+let hist=['s-bienvenida'];      // historial para el botón "Regresar"
+let cart={};                    // carrito: clave -> {rid, item, qty}
+let user=null;                  // cuenta activa (null = pedido rápido)
+let curRest=null, curItem=null, entrega={};
+const $=id=>document.getElementById(id);
+const money=n=>'$'+n+' MXN';
+/* MODO_PRUEBA = true: todos los restaurantes aparecen abiertos para poder probar el pedido.
+   Cámbialo a false para que Abierto/Cerrado dependa del horario real. */
+const MODO_PRUEBA=true;
+const abierto=r=>{if(MODO_PRUEBA)return true;const h=new Date().getHours();return h>=r.h[0]&&h<r.h[1]};
+
+/* ===== NAVEGACIÓN: una sola pantalla visible ===== */
+function show(id){document.body.style.background=id==='s-exito'?'var(--ok)':'';document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
+  $('cartbar').style.display=(['s-dash','s-rest','s-prod'].includes(id)&&count()>0)?'block':'none';window.scrollTo(0,0)}
+function go(id){hist.push(id);render(id);show(id)}
+function back(){if(hist.length>1){hist.pop();const id=hist[hist.length-1];render(id);show(id)}}
+function render(id){({'s-dash':drawDash,'s-rest':drawRest,'s-prod':drawProd,'s-cart':drawCart,'s-ent':drawEnt,'s-pago':drawPago})[id]?.()}
+const count=()=>Object.values(cart).reduce((a,c)=>a+c.qty,0);
+
+/* ===== CUENTA (localStorage simulado; nunca tarjeta completa ni CVV) ===== */
+const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return String(h)}; // hash simulado, no seguro
+function parseCard(p,t,n,v,c){ // valida tarjeta; devuelve error o null
+  n=n.replace(/\s/g,'');
+  if(t.trim().length<3)return'Escribe el nombre del titular.';
+  if(!/^\d{13,19}$/.test(n))return'Número de tarjeta inválido (13 a 19 dígitos).';
+  const m=v.match(/^(\d{2})\/(\d{2})$/);
+  if(!m||+m[1]<1||+m[1]>12)return'Vencimiento inválido (MM/AA).';
+  const d=new Date();if(2000+ +m[2]<d.getFullYear()||(2000+ +m[2]==d.getFullYear()&&+m[1]<d.getMonth()+1))return'La tarjeta está vencida.';
+  if(!/^\d{3,4}$/.test(c))return'CVV inválido.';
+  return null}
+function login(){
+  const nombre=$('l-nombre').value.trim(),correo=$('l-correo').value.trim(),pass=$('l-pass').value;
+  if(!nombre||!/^\S+@\S+\.\S+$/.test(correo)||pass.length<6){$('l-err').textContent='Completa nombre, un correo válido y contraseña (mín. 6 caracteres).';return}
+  let tarjeta=null;
+  if($('l-num').value.trim()){ // la tarjeta es opcional
+    const e=parseCard(0,$('l-tit').value,$('l-num').value,$('l-ven').value,$('l-cvv').value);
+    if(e){$('l-err').textContent=e;return}
+    tarjeta={ultimos4:$('l-num').value.replace(/\s/g,'').slice(-4),titular:$('l-tit').value.trim()}}
+  user={nombre,correo,pass:hash(pass),tipo:$('l-tipo').value,tarjeta,
+    lugares:$('l-lugares').value.split(',').map(s=>s.trim()).filter(Boolean)};
+  localStorage.setItem('tecgo_cuenta',JSON.stringify(user));
+  $('l-err').textContent='';$('l-num').value=$('l-cvv').value='';
+  hist=['s-bienvenida','s-inicio'];go('s-dash')}
+function quick(){user=null;hist=['s-bienvenida','s-inicio'];go('s-dash')} // sin datos guardados
+
+/* ===== DASHBOARD ===== */
+function drawDash(){
+  $('saludo').textContent=user?'Hola, '+user.nombre+' 👋':'Restaurantes';
+  const q=$('buscar').value.toLowerCase().trim(),box=$('lista-rest');box.innerHTML='';
+  const rs=REST.filter(r=>r.n.toLowerCase().includes(q));
+  if(!rs.length)box.innerHTML='<p class="mut center">No se encontraron restaurantes.</p>';
+  rs.forEach(r=>{const a=abierto(r),el=document.createElement('div');el.className='item';
+    el.innerHTML=`<div class="emoji">${r.e}</div><div style="flex:1"><b>${r.n}</b><div class="mut">${r.d} · ${r.h[0]}:00–${r.h[1]}:00</div></div><span class="tag ${a?'open':'closed'}">${a?'Abierto':'Cerrado'}</span>`;
+    el.onclick=()=>{curRest=r;go('s-rest')};box.appendChild(el)});
+  show('s-dash')}
+
+/* ===== RESTAURANTE: productos por categoría ===== */
+function drawRest(){
+  const r=curRest,a=abierto(r);
+  $('rest-head').innerHTML=`<h2>${r.e} ${r.n} <span class="tag ${a?'open':'closed'}">${a?'Abierto':'Cerrado'}</span></h2>${a?'':`<p class="err">Cerrado por ahora (abre de ${r.h[0]}:00 a ${r.h[1]}:00). No se puede pedir.</p>`}`;
+  const m=$('rest-menu');m.innerHTML='';
+  for(const cat in r.menu){m.insertAdjacentHTML('beforeend',`<h3>${cat}</h3>`);
+    r.menu[cat].forEach(it=>{const el=document.createElement('div');el.className='item';
+      el.innerHTML=`<div class="emoji">${it.e}</div><div style="flex:1"><b>${it.n}</b>${it.c?'':`<div class="mut">${it.d.slice(0,45)}…</div>`}</div><span class="price">${money(it.p)}</span>`;
+      el.onclick=()=>{curItem=it;go('s-prod')};m.appendChild(el)})}}
+
+/* ===== DETALLE DE PRODUCTO ===== */
+function drawProd(){
+  const it=curItem,a=abierto(curRest);
+  $('prod-det').innerHTML=`<div class="box center"><div class="emoji" style="width:110px;height:110px;font-size:4rem;margin:0 auto 12px">${it.e}</div><h2>${it.n}</h2>
+   <p class="mut">${it.c?'Presentación comercial, sin preparación.':it.d}</p><h2 class="price">${money(it.p)}</h2>
+   ${a?'<button class="btn" onclick="add()">Agregar al carrito</button>':'<p class="err">Restaurante cerrado.</p>'}</div>`}
+function add(){
+  const k=curRest.id+'|'+curItem.n;cart[k]=cart[k]||{rid:curRest.id,item:curItem,qty:0};cart[k].qty++;back()}
+function updBar(){$('cartbtn').textContent=`🛒 Ver carrito (${count()})`}
+
+/* ===== CARRITO: agrupado por vendedor, $10 de envío por vendedor ===== */
+function totals(){
+  const g={};Object.entries(cart).forEach(([k,c])=>{(g[c.rid]=g[c.rid]||{sub:0,items:[]}).sub+=c.item.p*c.qty;g[c.rid].items.push([k,c])});
+  const vend=Object.keys(g).length;let sub=0;Object.values(g).forEach(v=>sub+=v.sub);
+  return{g,sub,envio:vend*ENVIO,total:sub+vend*ENVIO}}
+function drawCart(){
+  const box=$('cart-list'),t=totals();
+  if(!count()){box.innerHTML='<p class="mut center">Tu carrito está vacío.</p>';return}
+  box.innerHTML='';
+  for(const rid in t.g){const r=REST.find(x=>x.id===rid),v=t.g[rid];
+    const d=document.createElement('div');d.className='box';d.innerHTML=`<h3>${r.e} ${r.n}</h3>`;
+    v.items.forEach(([k,c])=>{d.insertAdjacentHTML('beforeend',`<div class="row" style="margin:8px 0"><span>${c.item.e} ${c.item.n}<br><span class="price">${money(c.item.p*c.qty)}</span></span>
+      <span class="qty"><button onclick="chg('${k}',-1)">−</button><span>${c.qty}</span><button onclick="chg('${k}',1)">+</button></span></div>`)});
+    d.insertAdjacentHTML('beforeend',`<hr style="border-color:var(--line)"><div class="row"><span>Subtotal</span><span>${money(v.sub)}</span></div><div class="row"><span>Envío</span><span>${money(ENVIO)}</span></div>`);
+    box.appendChild(d)}
+  box.insertAdjacentHTML('beforeend',`<div class="box"><div class="row"><b>Total a pagar</b><b class="price">${money(t.total)}</b></div></div><button class="btn" onclick="go('s-ent')">Pedir ahora</button>`)}
+function chg(k,d){cart[k].qty+=d;if(cart[k].qty<=0)delete cart[k];drawCart()}
+
+/* ===== ENTREGA ===== */
+function drawEnt(){
+  const fav=user?user.lugares:[];const opts=[...new Set([...fav,...DIRS])];
+  $('e-dir').innerHTML='<option value="">Selecciona un lugar…</option>'+opts.map(o=>`<option>${o}</option>`).join('')}
+function toPay(){
+  const d=$('e-dir').value,s=$('e-salon').value.trim(),h=$('e-hora').value;
+  if(!d||!s||!h){$('e-err').textContent='Elige el lugar, escribe el salón/oficina y el horario.';return}
+  $('e-err').textContent='';entrega={d,s,h};go('s-pago')}
+
+/* ===== PAGO ===== */
+function drawPago(){$('p-total').textContent=money(totals().total);$('p-ok').innerHTML='';payMode();
+  if(user&&user.tarjeta)$('p-tit').value=user.tarjeta.titular}
+function payMode(){$('p-card').style.display=$('p-met').value==='tarjeta'?'block':'none'}
+function pedir(){
+  if($('p-met').value==='tarjeta'){
+    const e=parseCard(0,$('p-tit').value,$('p-num').value,$('p-ven').value,$('p-cvv').value);
+    if(e){$('p-err').textContent=e;return}
+    if(user){user.tarjeta={ultimos4:$('p-num').value.replace(/\s/g,'').slice(-4),titular:$('p-tit').value.trim()};
+      localStorage.setItem('tecgo_cuenta',JSON.stringify(user))} // solo últimos 4 y titular
+    $('p-num').value=$('p-cvv').value='';$('p-ven').value=''} // se borran los datos sensibles
+  $('p-err').textContent='';cart={};updBar();
+  $('ex-det').textContent=`Entrega en ${entrega.d}, ${entrega.s} a las ${entrega.h}`;
+  hist=['s-exito'];show('s-exito')} // pantalla verde completa, sin botón de regresar
+
+/* ===== Mantener contador del carrito actualizado ===== */
+const _show=show;show=function(id){updBar();_show(id)};
+/* Recupera cuenta guardada (solo datos simulados) */
+try{const c=localStorage.getItem('tecgo_cuenta');if(c){const u=JSON.parse(c);$('l-nombre').value=u.nombre||'';$('l-correo').value=u.correo||''}}catch(e){}
+</script>
+</body>
+</html>
